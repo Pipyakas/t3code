@@ -16,6 +16,7 @@ const EMPTY_CAPABILITIES: ModelCapabilities = createModelCapabilities({
 /** Last resort when no provider is enabled; a driver that is off by default. */
 const DEFAULT_DRIVER_KIND = ProviderDriverKind.make("claudeAgent");
 const RUNTIME_MODEL_CATALOG_DRIVERS: ReadonlySet<string> = new Set([
+  "codex",
   "opencode",
   "antigravity",
   "cursor",
