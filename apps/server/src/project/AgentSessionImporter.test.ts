@@ -1103,6 +1103,8 @@ it.effect("repeated imports reach linked-worktree sessions behind the scan budge
                 },
                 [ProviderInstanceId.make("codex")]: {
                   driver: ProviderDriverKind.make("codex"),
+                  // Codex starts off in this fork; these sessions are Codex transcripts.
+                  enabled: true,
                   config: { homePath: codexHome },
                 },
                 // Keeps the default Pi instance off the developer's real ~/.pi.

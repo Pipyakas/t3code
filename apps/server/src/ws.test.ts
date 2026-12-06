@@ -1331,6 +1331,7 @@ it.effect("access changes made while the snapshot loads reach the client after i
           yield* ServerBrowser.ServerBrowser,
           () => Effect.void,
           { secretReferences: true },
+          false,
         ).pipe(
           Layer.merge(RpcAuthorization.layer([AuthAccessReadScope])),
           Layer.provide(
@@ -1991,6 +1992,7 @@ it.effect(
               browser,
               () => Effect.void,
               { secretReferences: true },
+              false,
             ).pipe(Layer.provide(services), Layer.merge(RpcAuthorization.layer(scopes))),
           ),
         );
@@ -2082,6 +2084,7 @@ it.effect(
               browser,
               () => Effect.void,
               { secretReferences: true },
+              false,
             ).pipe(Layer.provide(services), Layer.merge(RpcAuthorization.layer(scopes))),
           ),
         );
@@ -2840,6 +2843,7 @@ it.effect("ACP session RPCs list a thread missing its history and repair it on i
           yield* ServerBrowser.ServerBrowser,
           () => Effect.void,
           { secretReferences: true },
+          false,
         ).pipe(
           Layer.provide(services),
           Layer.merge(
@@ -2994,6 +2998,7 @@ const makeWorkflowClient = Effect.fn("test.makeWorkflowClient")(function* (
         yield* ServerBrowser.ServerBrowser,
         () => Effect.void,
         { secretReferences: true },
+        false,
       ).pipe(Layer.provide(services), Layer.merge(RpcAuthorization.layer(scopes))),
     ),
   );
@@ -3062,6 +3067,7 @@ const makeAcpRegistryClient = Effect.fn("test.makeAcpRegistryClient")(function* 
         yield* ServerBrowser.ServerBrowser,
         () => Effect.void,
         { secretReferences: true },
+        false,
       ).pipe(Layer.provide(services), Layer.merge(RpcAuthorization.layer(scopes))),
     ),
   );

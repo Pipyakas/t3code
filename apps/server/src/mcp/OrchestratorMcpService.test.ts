@@ -4187,7 +4187,10 @@ describe("OrchestratorMcpService provider resolution", () => {
             }),
             ServerSettings.layerTest({
               providerInstances: {
-                codex: { driver: ProviderDriverKind.make("codex"), enabled: true },
+                [ProviderInstanceId.make("codex")]: {
+                  driver: ProviderDriverKind.make("codex"),
+                  enabled: true,
+                },
               },
             }),
             Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
@@ -4468,7 +4471,10 @@ describe("OrchestratorMcpService provider resolution", () => {
             ServerSettings.layerTest({
               // Codex starts off in this fork; these tasks run on a Codex instance.
               providerInstances: {
-                codex: { driver: ProviderDriverKind.make("codex"), enabled: true },
+                [ProviderInstanceId.make("codex")]: {
+                  driver: ProviderDriverKind.make("codex"),
+                  enabled: true,
+                },
               },
               ...(defaults.environment === undefined
                 ? {}

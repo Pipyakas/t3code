@@ -253,7 +253,7 @@ export function withClaudeReportedModels(
   customModels: ReadonlyArray<CustomModelSetting>,
   reported: ReadonlyArray<ClaudeModelInfo> | undefined,
 ): ClaudeModelCatalog {
-  const models = claudeReportedModels(catalog, customModels, reported);
+  const { models } = claudeReportedModels(catalog, customModels, reported);
   return models.length
     ? {
         models: [
