@@ -23,6 +23,10 @@
   "2aa1c01bf8014725": "{organization} beschränkt Threads auf „Änderungen automatisch annehmen“.",
   "89563a8fff8bb751": "{organization} beschränkt Threads auf „Auto“.",
   "5b7ff1208620c2c2": "{organization} beschränkt Threads auf „Vollzugriff“.",
+  "069e0382ff2496f5": "Die Claude-Einstellungen deiner Organisation schalten den Auto-Modus ab.",
+  "8ccf7e0def66d339": "Deine Claude-Einstellungen schalten den Auto-Modus ab.",
+  "04ac2410d2cc0666": "Die Claude-Einstellungen dieses Projekts schalten den Auto-Modus ab.",
+  "7e27789f5d58960e": "Die Claude-Einstellungen schalten den Auto-Modus ab.",
   "9bf017edd3847eb1": "Die Richtlinie von {organization} erlaubt keine Verbindungen von anderen Geräten.",
   "ef9533bcc048f17b": "Die Richtlinie von {organization} erlaubt T3 Connect nicht.",
   "986b0873f913a840": "Die Richtlinie von {organization} erlaubt keine Webhook-Aufgaben.",
@@ -12925,6 +12929,11 @@
   "c92657bb7f2293ff": "Genehmigung nötig",
   "f1e5c1be1ac92361": "Genehmigen",
   "fcb5f3c4d4753326": "Über diese Verbindung lassen sich keine Befehle genehmigen. Verwende einen Client, der das Terminal verwenden darf.",
+  "7150557773b3818b": "In der Warteschlange",
+  "efbeb3993ee2c3f5": "Wartet auf {pool}",
+  "0398ca6c1d24b92d": "wartet, als Nächstes dran",
+  "0af6d5ffd5166214": "{count, plural, one {wartet, {count} davor} other {wartet, {count} davor}}",
+  "49be26a27dcb30e5": "gewartet",
   "4e96712d839ccbff": "{who} hat {choice} gesagt",
   "19097cfb8f5a79cf": [
     {
