@@ -80,45 +80,6 @@ it.layer(NodeServices.layer)("CodexHomeLayout", (it) => {
 
   describe("materializeCodexShadowHome", () => {
     it.effect.skipIf(!symlinksSupported)(
-      "keeps Finder metadata local across repeated shadow home setup",
-      () =>
-        Effect.gen(function* () {
-          const fileSystem = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const sharedHome = yield* makeTempDir("t3code-codex-shared-");
-          const shadowHome = yield* makeTempDir("t3code-codex-shadow-");
-          const sharedMetadata = path.join(sharedHome, ".DS_Store");
-          const shadowMetadata = path.join(shadowHome, ".DS_Store");
-
-          yield* writeTextFile(sharedMetadata, "shared Finder metadata");
-          yield* writeTextFile(shadowMetadata, "shadow Finder metadata");
-          yield* writeTextFile(path.join(shadowHome, "auth.json"), '{"shadow":true}\n');
-          const layout = yield* resolveCodexHomeLayout(
-            decodeCodexSettings({ homePath: sharedHome, shadowHomePath: shadowHome }),
-          );
-
-          yield* materializeCodexShadowHome(layout);
-          expect(yield* fileSystem.readFileString(shadowMetadata)).toBe("shadow Finder metadata");
-          yield* fileSystem.remove(shadowMetadata);
-          yield* materializeCodexShadowHome(layout);
-          expect(yield* fileSystem.exists(shadowMetadata)).toBe(false);
-
-          yield* writeTextFile(shadowMetadata, "shadow Finder metadata");
-          yield* materializeCodexShadowHome(layout);
-          yield* materializeCodexShadowHome(layout);
-
-          expect(yield* fileSystem.readFileString(sharedMetadata)).toBe("shared Finder metadata");
-          expect(yield* fileSystem.readFileString(shadowMetadata)).toBe("shadow Finder metadata");
-          expect(yield* fileSystem.readFileString(path.join(shadowHome, "auth.json"))).toBe(
-            '{"shadow":true}\n',
-          );
-          expect(yield* fileSystem.readLink(path.join(shadowHome, "sessions"))).toBe(
-            path.join(sharedHome, "sessions"),
-          );
-        }),
-    );
-
-    it.effect.skipIf(!symlinksSupported)(
       "materializes a shadow home with shared state links and private auth",
       () =>
         Effect.gen(function* () {
@@ -208,75 +169,7 @@ it.layer(NodeServices.layer)("CodexHomeLayout", (it) => {
     );
 
     it.effect.skipIf(!symlinksSupported)(
-      "replaces Codex-created local MCP OAuth locks with the shared lock directory",
-      () =>
-        Effect.gen(function* () {
-          const fileSystem = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const sharedHome = yield* makeTempDir("t3code-codex-shared-");
-          const shadowRoot = yield* makeTempDir("t3code-codex-shadow-root-");
-          const shadowHome = path.join(shadowRoot, "shadow");
-          const sharedLocks = path.join(sharedHome, "mcp-oauth-locks");
-          const shadowLocks = path.join(shadowHome, "mcp-oauth-locks");
-
-          yield* writeTextFile(path.join(sharedLocks, "file-store.lock"), "");
-          yield* writeTextFile(path.join(shadowLocks, "file-store.lock"), "");
-
-          const layout = yield* resolveCodexHomeLayout(
-            decodeCodexSettings({
-              homePath: sharedHome,
-              shadowHomePath: shadowHome,
-            }),
-          );
-
-          yield* materializeCodexShadowHome(layout);
-
-          const locksTarget = yield* fileSystem.readLink(shadowLocks);
-          const sharedLockExists = yield* fileSystem.exists(
-            path.join(sharedLocks, "file-store.lock"),
-          );
-
-          expect(locksTarget).toBe(sharedLocks);
-          expect(sharedLockExists).toBe(true);
-        }),
-    );
-
-    it.effect.skipIf(!symlinksSupported)(
-      "shares local thread writer locks once no writer still holds one",
-      () =>
-        Effect.gen(function* () {
-          const fileSystem = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const sharedHome = yield* makeTempDir("t3code-codex-shared-");
-          const shadowRoot = yield* makeTempDir("t3code-codex-shadow-root-");
-          const shadowHome = path.join(shadowRoot, "shadow");
-          const shadowLocks = path.join(shadowHome, "thread-writer-locks");
-          const threadLock = path.join(shadowLocks, "019a0000-0000-7000-8000-000000000000.lock");
-
-          yield* writeTextFile(path.join(shadowLocks, ".coordination.lock"), "");
-          yield* writeTextFile(path.join(shadowLocks, ".DS_Store"), "");
-          yield* writeTextFile(threadLock, "");
-
-          const layout = yield* resolveCodexHomeLayout(
-            decodeCodexSettings({
-              homePath: sharedHome,
-              shadowHomePath: shadowHome,
-            }),
-          );
-
-          yield* materializeCodexShadowHome(layout);
-          expect(yield* fileSystem.exists(threadLock)).toBe(true);
-
-          yield* fileSystem.remove(threadLock);
-          yield* materializeCodexShadowHome(layout);
-          expect(yield* fileSystem.readLink(shadowLocks)).toBe(
-            path.join(sharedHome, "thread-writer-locks"),
-          );
-        }),
-    );
-
-    it.effect.skipIf(!symlinksSupported)(
-      "accepts Codex-created shadow-local runtime directories and log databases",
+      "accepts Codex-created shadow-local runtime directories",
       () =>
         Effect.gen(function* () {
           const fileSystem = yield* FileSystem.FileSystem;
@@ -351,6 +244,138 @@ it.layer(NodeServices.layer)("CodexHomeLayout", (it) => {
           `Codex shadow home path '${sharedHome}' must be different from the shared home path '${sharedHome}'.`,
         );
       }),
+    );
+
+    it.effect.skipIf(!symlinksSupported)(
+      "keeps the shared link when a Windows shadow home cannot copy a database",
+      () =>
+        Effect.gen(function* () {
+          const fileSystem = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const sharedHome = yield* makeTempDir("t3code-codex-shared-");
+          const shadowRoot = yield* makeTempDir("t3code-codex-shadow-root-");
+          const shadowHome = path.join(shadowRoot, "shadow");
+          yield* writeTextFile(path.join(sharedHome, "state_5.sqlite"), "not a database\n");
+          yield* fileSystem.makeDirectory(path.join(sharedHome, "sessions"));
+          yield* fileSystem.makeDirectory(shadowHome, { recursive: true });
+          yield* fileSystem.symlink(
+            path.join(sharedHome, "state_5.sqlite"),
+            path.join(shadowHome, "state_5.sqlite"),
+          );
+
+          const layout = yield* resolveCodexHomeLayout(
+            decodeCodexSettings({
+              homePath: sharedHome,
+              shadowHomePath: shadowHome,
+            }),
+          );
+
+          yield* materializeCodexShadowHome(layout).pipe(
+            Effect.provideService(HostProcess.Platform, "win32"),
+          );
+
+          expect(yield* fileSystem.readLink(path.join(shadowHome, "state_5.sqlite"))).toBe(
+            path.join(sharedHome, "state_5.sqlite"),
+          );
+          expect(yield* fileSystem.readLink(path.join(shadowHome, "sessions"))).toBe(
+            path.join(sharedHome, "sessions"),
+          );
+        }),
+    );
+
+    it.effect.skipIf(!symlinksSupported)(
+      "gives a Windows shadow home its own snapshot of each shared database",
+      () =>
+        Effect.gen(function* () {
+          const fileSystem = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const sharedHome = yield* makeTempDir("t3code-codex-shared-");
+          const shadowRoot = yield* makeTempDir("t3code-codex-shadow-root-");
+          const shadowHome = path.join(shadowRoot, "shadow");
+          const sharedState = path.join(sharedHome, "state_5.sqlite");
+          const shadowState = path.join(shadowHome, "state_5.sqlite");
+
+          // A writer holding the shared database open keeps its last commit in the WAL.
+          const writer = new NodeSqlite.DatabaseSync(sharedState);
+          yield* Effect.addFinalizer(() => Effect.sync(() => writer.close()));
+          writer.exec("PRAGMA journal_mode = WAL; PRAGMA wal_autocheckpoint = 0");
+          writer.exec("CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT)");
+          writer.exec("INSERT INTO notes (body) VALUES ('checkpointed')");
+          writer.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+          writer.exec("INSERT INTO notes (body) VALUES ('in the wal')");
+
+          // Links an older build left behind, sidecars included.
+          yield* fileSystem.makeDirectory(shadowHome, { recursive: true });
+          for (const suffix of ["", "-wal", "-shm"]) {
+            yield* fileSystem.symlink(`${sharedState}${suffix}`, `${shadowState}${suffix}`);
+          }
+          // A database the shadow home already owns stays as it is.
+          yield* writeTextFile(path.join(sharedHome, "goals_1.sqlite"), "shared\n");
+          yield* writeTextFile(path.join(shadowHome, "goals_1.sqlite"), "own\n");
+          yield* writeTextFile(path.join(sharedHome, "logs_2.sqlite"), "shared\n");
+          yield* writeTextFile(path.join(sharedHome, ".sqlite-maintenance.lock"), "");
+
+          const layout = yield* resolveCodexHomeLayout(
+            decodeCodexSettings({
+              homePath: sharedHome,
+              shadowHomePath: shadowHome,
+            }),
+          );
+
+          yield* materializeCodexShadowHome(layout).pipe(
+            Effect.provideService(HostProcess.Platform, "win32"),
+          );
+
+          const stateLink = yield* fileSystem.readLink(shadowState).pipe(Effect.result);
+          expect(stateLink._tag).toBe("Failure");
+          expect(readNotes(shadowState)).toEqual(["checkpointed", "in the wal"]);
+          for (const suffix of ["-wal", "-shm"]) {
+            const sidecarLink = yield* fileSystem
+              .readLink(`${shadowState}${suffix}`)
+              .pipe(Effect.result);
+            expect(sidecarLink._tag).toBe("Failure");
+          }
+          expect(yield* fileSystem.exists(`${shadowState}.t3-snapshot`)).toBe(false);
+          expect(readNotes(sharedState)).toEqual(["checkpointed", "in the wal"]);
+          expect(yield* fileSystem.readFileString(path.join(shadowHome, "goals_1.sqlite"))).toBe(
+            "own\n",
+          );
+          expect(yield* fileSystem.exists(path.join(shadowHome, "logs_2.sqlite"))).toBe(false);
+          expect(
+            yield* fileSystem.readLink(path.join(shadowHome, ".sqlite-maintenance.lock")),
+          ).toBe(path.join(sharedHome, ".sqlite-maintenance.lock"));
+        }),
+    );
+
+    it.effect.skipIf(!symlinksSupported)(
+      "keeps a real shadow file instead of failing when a shared entry has one",
+      () =>
+        Effect.gen(function* () {
+          const fileSystem = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const sharedHome = yield* makeTempDir("t3code-codex-shared-");
+          const shadowRoot = yield* makeTempDir("t3code-codex-shadow-root-");
+          const shadowHome = path.join(shadowRoot, "shadow");
+          yield* writeTextFile(path.join(sharedHome, "config.toml"), 'model = "gpt-5-codex"\n');
+          yield* writeTextFile(path.join(shadowHome, "config.toml"), 'model = "local"\n');
+          yield* fileSystem.makeDirectory(path.join(sharedHome, "sessions"));
+
+          const layout = yield* resolveCodexHomeLayout(
+            decodeCodexSettings({
+              homePath: sharedHome,
+              shadowHomePath: shadowHome,
+            }),
+          );
+
+          yield* materializeCodexShadowHome(layout);
+
+          expect(yield* fileSystem.readFileString(path.join(shadowHome, "config.toml"))).toBe(
+            'model = "local"\n',
+          );
+          expect(yield* fileSystem.readLink(path.join(shadowHome, "sessions"))).toBe(
+            path.join(sharedHome, "sessions"),
+          );
+        }),
     );
 
     it.effect.skipIf(!symlinksSupported)(

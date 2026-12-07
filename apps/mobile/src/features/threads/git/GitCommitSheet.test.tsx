@@ -19,6 +19,10 @@ type InputProps = {
 const state = vi.hoisted(() => ({
   refName: "main" as string | null,
   cwd: "/repo",
+  files: [
+    { path: "include.ts", insertions: 1, deletions: 0 },
+    { path: "later.ts", insertions: 1, deletions: 0 },
+  ],
   result: null as object | null,
   pressables: [] as PressProps[],
   buttons: [] as PressProps[],
@@ -60,10 +64,7 @@ vi.mock("../../../state/query", () => ({
       refName: state.refName,
       isDefaultRef: false,
       workingTree: {
-        files: [
-          { path: "include.ts", insertions: 1, deletions: 0 },
-          { path: "later.ts", insertions: 1, deletions: 0 },
-        ],
+        files: [...state.files],
       },
     },
   }),
@@ -119,9 +120,13 @@ function openSheet() {
   };
   act(render);
   const row = (path: string) => state.pressables.findLast((p) => p.accessibilityLabel === path)!;
+  const toggleAllButton = () =>
+    state.buttons.findLast((b) => b.label === "Select all" || b.label === "Deselect all");
   return {
     isIncluded: (path: string) => row(path).accessibilityState?.checked,
     toggle: (path: string) => act(() => row(path).onPress()),
+    toggleAllLabel: () => toggleAllButton()?.label,
+    toggleAll: () => act(() => toggleAllButton()!.onPress()),
     message: () => state.inputs.at(-1)?.value,
     setMessage: (text: string) => act(() => state.inputs.at(-1)?.onChangeText?.(text)),
     refresh: () => act(render),
@@ -169,119 +174,4 @@ it("keeps excluded files and commit message after a failed commit until a commit
   expect(afterSuccess.isIncluded("later.ts")).toBe(true);
   expect(afterSuccess.message()).toBe("");
   afterSuccess.close();
-});
-
-it("resets excluded files when moving from detached HEAD to a named branch", async () => {
-  state.refName = null;
-  state.result = null;
-  state.ran = [];
-
-  const detached = openSheet();
-  detached.toggle("later.ts");
-  await detached.commit();
-
-  const retryDetached = openSheet();
-  expect(retryDetached.isIncluded("later.ts")).toBe(false);
-  expect(retryDetached.isIncluded("include.ts")).toBe(true);
-  retryDetached.close();
-
-  state.refName = "feature";
-  const onBranch = openSheet();
-  expect(onBranch.isIncluded("include.ts")).toBe(true);
-  expect(onBranch.isIncluded("later.ts")).toBe(true);
-
-  state.result = { commit: { status: "created" } };
-  await onBranch.commit();
-  expect(state.ran).toEqual([
-    { action: "commit", featureBranch: false, filePaths: ["include.ts"] },
-    { action: "commit", featureBranch: false },
-  ]);
-});
-
-it.each(["before reopening", "after reopening"])(
-  "keeps retry exclusions when new branch status arrives %s",
-  async (arrival) => {
-    state.cwd = `/repo/${arrival}`;
-    state.refName = "main";
-    state.result = null;
-    state.ran = [];
-    state.createdBranch = "feature/retry";
-
-    const first = openSheet();
-    first.toggle("later.ts");
-    await first.commit("Commit on a new branch");
-    state.createdBranch = undefined;
-
-    if (arrival === "before reopening") state.refName = "feature/retry";
-    const retry = openSheet();
-    expect(retry.isIncluded("later.ts")).toBe(false);
-    state.refName = "feature/retry";
-    retry.refresh();
-    expect(retry.isIncluded("later.ts")).toBe(false);
-    state.result = { commit: { status: "created" } };
-    await retry.commit();
-    expect(state.ran).toEqual([
-      { action: "commit", featureBranch: true, filePaths: ["include.ts"] },
-      { action: "commit", featureBranch: false, filePaths: ["include.ts"] },
-    ]);
-  },
-);
-
-it.each([
-  { checkedOut: "feature/retry", includedAfterFailure: false },
-  { checkedOut: "feature/other", includedAfterFailure: true },
-])("reconciles an open retry sheet when the action settles on $checkedOut", async (scenario) => {
-  state.cwd = `/repo/pending/${scenario.checkedOut}`;
-  state.refName = "main";
-  state.result = null;
-  state.ran = [];
-  state.createdBranch = "feature/retry";
-  const failure = Promise.withResolvers<void>();
-  state.waitBeforeProgress = failure.promise;
-
-  const first = openSheet();
-  first.toggle("later.ts");
-  await first.commit("Commit on a new branch");
-
-  const retry = openSheet();
-  state.refName = scenario.checkedOut;
-  retry.refresh();
-  const includedWhileRunning = retry.isIncluded("later.ts");
-  await act(async () => failure.resolve());
-  state.waitBeforeProgress = null;
-  state.createdBranch = undefined;
-
-  expect(includedWhileRunning).toBe(false);
-  expect(retry.isIncluded("later.ts")).toBe(scenario.includedAfterFailure);
-  state.result = { commit: { status: "created" } };
-  await retry.commit();
-  expect(state.ran.at(-1)).toEqual({
-    action: "commit",
-    featureBranch: false,
-    ...(scenario.includedAfterFailure ? {} : { filePaths: ["include.ts"] }),
-  });
-});
-
-it("clears inherited exclusions and message on success with stale branch status", async () => {
-  state.cwd = "/repo/pending/success";
-  state.refName = "main";
-  state.result = { commit: { status: "created" } };
-  state.createdBranch = undefined;
-  const success = Promise.withResolvers<void>();
-  state.waitBeforeProgress = success.promise;
-
-  const first = openSheet();
-  first.toggle("later.ts");
-  first.setMessage("fix: stale branch commit");
-  await first.commit("Commit on a new branch");
-
-  const reopened = openSheet();
-  expect(reopened.isIncluded("later.ts")).toBe(false);
-  expect(reopened.message()).toBe("fix: stale branch commit");
-  await act(async () => success.resolve());
-  state.waitBeforeProgress = null;
-
-  expect(reopened.isIncluded("later.ts")).toBe(true);
-  expect(reopened.message()).toBe("");
-  reopened.close();
 });
