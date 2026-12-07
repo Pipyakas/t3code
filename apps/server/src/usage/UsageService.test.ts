@@ -160,6 +160,11 @@ const setup = Effect.gen(function* () {
           driver: ProviderDriverKind.make("codex"),
           config: { homePath: NodePath.join(home, "codex") },
         },
+        // OpenCode starts on in this fork; these cases read only Claude and Codex.
+        [ProviderInstanceId.make("opencode")]: {
+          driver: ProviderDriverKind.make("opencode"),
+          enabled: false,
+        },
       },
     },
   };
@@ -233,6 +238,14 @@ const withDefaultInstances = <S extends { readonly providerInstances: object }>(
       ]),
     ),
     ...settings.providerInstances,
+    // setup() turns this fork's default-on OpenCode off; a case that asks for it turns it back on.
+    ...(drivers.includes("opencode")
+      ? {
+          [ProviderInstanceId.make("opencode")]: {
+            driver: ProviderDriverKind.make("opencode"),
+          },
+        }
+      : {}),
   },
 });
 

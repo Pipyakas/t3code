@@ -10,6 +10,7 @@ import {
   type OrchestrationV2ThreadProjection,
   type Project,
   ProjectId,
+  ProviderDriverKind,
   ProviderInstanceId,
   ThreadId,
 } from "@t3tools/contracts";
@@ -199,7 +200,20 @@ const layerOrchestration = (
   );
   return ThreadManagement.layer.pipe(
     Layer.provide(CommandReceiptStore.layer.pipe(Layer.provide(layerDatabase))),
-    Layer.provideMerge(Layer.merge(layerOrchestrator, ServerSettings.layerTest())),
+    Layer.provideMerge(
+      Layer.merge(
+        layerOrchestrator,
+        // Codex starts off in this fork; these threads run on Codex.
+        ServerSettings.layerTest({
+          providerInstances: {
+            [modelSelection.instanceId]: {
+              driver: ProviderDriverKind.make("codex"),
+              enabled: true,
+            },
+          },
+        }),
+      ),
+    ),
     Layer.provideMerge(EventSink.layer.pipe(Layer.provide(layerStores))),
     Layer.provideMerge(layerStores),
   );
