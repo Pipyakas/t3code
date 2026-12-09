@@ -129,6 +129,18 @@ vi.mock("../../state/use-worktree-repository-choices", () => ({
 
 import { NewTaskFlowProvider, useNewTaskFlow } from "./new-task-flow-provider";
 
+// Codex starts off in this fork; these cases pick from a Codex instance.
+const SETTINGS_WITH_CODEX = {
+  ...DEFAULT_SERVER_SETTINGS,
+  providerInstances: {
+    ...DEFAULT_SERVER_SETTINGS.providerInstances,
+    [ProviderInstanceId.make("codex")]: {
+      driver: ProviderDriverKind.make("codex"),
+      enabled: true,
+    },
+  },
+};
+
 function project(environment: string, id: string): EnvironmentProject {
   return {
     environmentId: EnvironmentId.make(environment),
@@ -313,7 +325,7 @@ it("keeps the draft on a project the screen picks as it mounts", async () => {
 it("does not send a saved draft to another project after its project is removed", async () => {
   using screen = setup();
   mocks.serverConfig.mockReturnValue({
-    settings: DEFAULT_SERVER_SETTINGS,
+    settings: SETTINGS_WITH_CODEX,
     providers: [
       {
         instanceId: "codex",
@@ -362,7 +374,7 @@ it("does not send a saved draft to another project after its project is removed"
 it("keeps the first line's indentation in a multiline first message", async () => {
   using screen = setup();
   mocks.serverConfig.mockReturnValue({
-    settings: DEFAULT_SERVER_SETTINGS,
+    settings: SETTINGS_WITH_CODEX,
     providers: [
       {
         instanceId: "codex",
@@ -460,17 +472,7 @@ it("owns a status stream only while the draft is active, retaining draft choices
 it("saves the effort chosen in the picker over the previously remembered effort", async () => {
   using screen = setup();
   mocks.serverConfig.mockReturnValue({
-    // Codex starts off in this fork, so enable the instance this case picks from.
-    settings: {
-      ...DEFAULT_SERVER_SETTINGS,
-      providerInstances: {
-        ...DEFAULT_SERVER_SETTINGS.providerInstances,
-        [ProviderInstanceId.make("codex")]: {
-          driver: ProviderDriverKind.make("codex"),
-          enabled: true,
-        },
-      },
-    },
+    settings: SETTINGS_WITH_CODEX,
     providers: [
       {
         instanceId: "codex",

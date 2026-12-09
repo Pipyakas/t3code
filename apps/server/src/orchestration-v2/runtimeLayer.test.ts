@@ -1190,7 +1190,12 @@ const layerSharedApplicationDataPlaneTest = Layer.mergeAll(
   Layer.provideMerge(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
   Layer.provide(layerServerConfig),
-  Layer.provide(ServerSettings.layerTest()),
+  // Codex starts off in this fork; these tests drive a Codex instance.
+  Layer.provide(
+    ServerSettings.layerTest({
+      providerInstances: { [modelSelection.instanceId]: { driver: "codex", enabled: true } },
+    }),
+  ),
   Layer.provide(layerTestProviderInstanceRegistry),
   Layer.provide(layerGitWorkflowTest),
   Layer.provide(layerPlatformTest),

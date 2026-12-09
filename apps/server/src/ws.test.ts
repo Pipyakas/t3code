@@ -2219,6 +2219,7 @@ it.effect(
             yield* ServerBrowser.ServerBrowser,
             () => Effect.void,
             { secretReferences: true },
+            false,
           ).pipe(Layer.provide(configRpcServices)),
         ),
       );
@@ -3008,6 +3009,7 @@ it.effect(
             yield* ServerBrowser.ServerBrowser,
             () => Effect.void,
             { secretReferences: true },
+            false,
           ).pipe(Layer.provide(configRpcServices)),
         ),
       );
@@ -5101,6 +5103,7 @@ const makeOmittableShellWireCaller = Effect.fn("test.makeOmittableShellWireCalle
         yield* ServerBrowser.ServerBrowser,
         () => Effect.void,
         { secretReferences: true },
+        false,
       ).pipe(Layer.provide(services), Layer.merge(RpcAuthorization.layer(scopes))),
     ),
     Effect.provideService(RpcServer.Protocol, protocol),
@@ -5540,6 +5543,7 @@ it.effect(
             yield* ServerBrowser.ServerBrowser,
             () => Effect.void,
             { secretReferences: true },
+            false,
           ).pipe(Layer.provide(services), Layer.merge(RpcAuthorization.layer(scopes))),
         ),
       );
@@ -5911,6 +5915,7 @@ it.effect(
             yield* ServerBrowser.ServerBrowser,
             () => Effect.void,
             { secretReferences: true },
+            false,
           ).pipe(Layer.provide(services), Layer.merge(RpcAuthorization.layer(scopes))),
         ),
       );
@@ -6419,6 +6424,7 @@ it.effect(
             yield* ServerBrowser.ServerBrowser,
             () => Effect.void,
             { secretReferences: true },
+            false,
           ).pipe(
             Layer.provide(services),
             Layer.merge(RpcAuthorization.layer([AuthOrchestrationReadScope])),
@@ -6750,6 +6756,7 @@ it.effect(
             yield* ServerBrowser.ServerBrowser,
             () => Effect.void,
             { secretReferences: true },
+            false,
           ).pipe(
             Layer.provide(services),
             Layer.merge(RpcAuthorization.layer([AuthOrchestrationReadScope])),
@@ -6870,6 +6877,7 @@ it.effect("vcs.refreshStatus omits the full status payload when omitResult is tr
           yield* ServerBrowser.ServerBrowser,
           () => Effect.void,
           { secretReferences: true },
+          false,
         ).pipe(Layer.provide(services), Layer.merge(RpcAuthorization.layer(scopes))),
       ),
     );

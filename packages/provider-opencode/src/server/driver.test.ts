@@ -569,10 +569,11 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
         });
         const slowColdRuntime = {
           ...openCode2Runtime,
-          runOpenCodeCommand: () =>
+          runOpenCodeCommand: withModelList(() =>
             Effect.sleep("8 seconds").pipe(
               Effect.as({ stdout: "opencode v2.4.5\n", stderr: "", code: 0 }),
             ),
+          ),
           startOpenCodeServerProcess: ({
             verify,
           }: Parameters<
