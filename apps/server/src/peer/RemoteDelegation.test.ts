@@ -85,6 +85,10 @@ const olderBox = descriptorOf("environment-box", "Box");
 const boxProject = ProjectId.make("project:box");
 const instanceId = ProviderInstanceId.make("codex");
 const driver = ProviderDriverKind.make("codex");
+// Codex starts off in this fork; these delegations run on its default instance.
+const codexEnabledSettings = {
+  providerInstances: { [instanceId]: { driver, enabled: true } },
+};
 const modelSelection = { instanceId, model: "gpt-5.4" };
 
 type LaunchedWith = Pick<
@@ -726,7 +730,7 @@ const boxToolkitLayer = (thread: BoxThread) => {
     ),
     Layer.provide(Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({})),
     Layer.provide(Layer.mock(SecretRequests.SecretRequests)({})),
-    Layer.provide(ServerSettings.layerTest()),
+    Layer.provide(ServerSettings.layerTest(codexEnabledSettings)),
     Layer.provide(NodeServices.layer),
   );
 };
@@ -809,7 +813,9 @@ const makeLaptop = (
     );
     const layerThreads = ThreadManagement.layer.pipe(
       Layer.provide(CommandReceiptStore.layer.pipe(Layer.provide(layerDatabase))),
-      Layer.provideMerge(Layer.merge(layerOrchestrator, ServerSettings.layerTest())),
+      Layer.provideMerge(
+        Layer.merge(layerOrchestrator, ServerSettings.layerTest(codexEnabledSettings)),
+      ),
     );
     const layerHere = McpHttpServer.layerOrchestratorToolkit.pipe(
       Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),

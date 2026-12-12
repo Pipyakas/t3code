@@ -2,12 +2,12 @@ import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
 import { DEFAULT_SIGNAL_EXPORT } from "@t3tools/shared/observability";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import type {
-  ManagedPolicyDocument,
+import {
+  type ManagedPolicyDocument,
   ProviderDriverKind,
   ProviderInstanceId,
-  ProviderReplayTranscript,
-  ResponseStreamingMode,
+  type ProviderReplayTranscript,
+  type ResponseStreamingMode,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -312,6 +312,13 @@ export function layerWithRegistry<Error>(
         {
           // Replays were recorded without prompt suggestions, which ask the provider for more.
           promptSuggestionsEnabled: false,
+          // Codex starts off in this fork; replays drive its default instance unless a case says otherwise.
+          providerInstances: {
+            [ProviderInstanceId.make("codex")]: {
+              driver: ProviderDriverKind.make("codex"),
+              enabled: true,
+            },
+          },
           responseStreamingMode: options.responseStreamingMode ?? "turn",
           ...(options.continueThreadsAfterServerUpdate === undefined
             ? {}
