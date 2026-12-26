@@ -28,6 +28,8 @@ describe("scheduledTaskDefaultModel", () => {
     settings: {
       ...DEFAULT_SERVER_SETTINGS,
       defaultModelSelection: { instanceId: codex, model: "environment-model" },
+      // Codex starts off in this fork; these cases resolve models on its default instance.
+      providerInstances: { [codex]: { driver: "codex", enabled: true } },
     },
     providers: [
       provider(codex, [
@@ -78,6 +80,7 @@ describe("scheduledTaskDefaultModel", () => {
       settings: {
         ...DEFAULT_SERVER_SETTINGS,
         defaultModelSelection: { instanceId: claude, model: "opus" },
+        providerInstances: { [codex]: { driver: "codex", enabled: true } },
         providerModelPreferences: { [codex]: { hiddenModels: ["hidden"], modelOrder: [] } },
       },
       providers: [
@@ -101,6 +104,7 @@ describe("scheduledTaskDefaultModel", () => {
         settings: {
           ...DEFAULT_SERVER_SETTINGS,
           defaultModelSelection: { instanceId: codex, model: "hidden" },
+          providerInstances: { [codex]: { driver: "codex", enabled: true } },
           providerModelPreferences: { [codex]: { hiddenModels: ["hidden"], modelOrder: [] } },
         },
         providers: [

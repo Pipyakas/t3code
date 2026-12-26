@@ -61,7 +61,8 @@ describe("project scoped enablement", () => {
   const first = ProjectId.make("project-a");
   const second = ProjectId.make("project-a-worktree");
   const settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides"> = {
-    providerInstances: {},
+    // Codex starts off in this fork, so the device has to enable it for the override to mix.
+    providerInstances: { [instanceId]: { driver, enabled: true } },
     projectSettingsOverrides: {
       [second]: { providerInstances: { [instanceId]: { enabled: false } } },
     },

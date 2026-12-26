@@ -18,7 +18,8 @@ const makeConfig = (hiddenModels: ReadonlyArray<string>) =>
       },
     ],
     settings: {
-      providerInstances: {},
+      // Codex starts off in this fork; these cases build options from its instance.
+      providerInstances: { codex: { driver: "codex", enabled: true } },
       projectSettingsOverrides: {},
       providerModelPreferences: { codex: { hiddenModels, modelOrder: [] } },
     },
@@ -73,6 +74,7 @@ describe("buildModelOptions", () => {
       settings: {
         providerInstances: {
           acpRegistry_devin: { enabled: true, driver: "acpRegistry" },
+          codex: { enabled: true, driver: "codex" },
         },
         projectSettingsOverrides: {},
         providerModelPreferences: {},
