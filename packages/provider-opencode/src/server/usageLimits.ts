@@ -1,6 +1,6 @@
 import * as NodeSqlite from "node:sqlite";
 
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import * as Cause from "effect/Cause";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
@@ -70,6 +70,7 @@ class OpenCodeCredentialReadError extends Schema.TaggedError<OpenCodeCredentialR
 // Select before decoding so a self-hosted connection cannot fall through to
 // another stored account. NULL-active rows predate the selection flag. T3 never
 // refreshes a sign-in: Console rotates refresh tokens, and OpenCode owns renewal.
+// Returns "" for a row present but not usable, so callers can tell it from no row.
 const readConsoleCredential = (databasePath: string, integrationId: "opencode" | "opencode-go") =>
   Effect.try({
     try: () => {
@@ -78,25 +79,26 @@ const readConsoleCredential = (databasePath: string, integrationId: "opencode" |
         database.exec("PRAGMA busy_timeout = 100");
         const row = database
           .prepare(
-            `SELECT value FROM credential
-             WHERE integration_id = ? AND active IS NOT 0
-             ORDER BY active DESC, time_created DESC, id DESC LIMIT 1`,
+            `SELECT value, active FROM credential
+             WHERE integration_id = ?
+             ORDER BY active IS NOT 0 DESC, active DESC, time_created DESC, id DESC LIMIT 1`,
           )
           .get(integrationId);
-        const stored =
-          typeof row?.value === "string"
-            ? Option.getOrUndefined(decodeConsoleCredential(row.value))
-            : undefined;
-        if (!stored) return undefined;
+        if (!row) return undefined;
+        if (row.active === 0 || typeof row.value !== "string") return "";
+        const stored = Option.getOrUndefined(decodeConsoleCredential(row.value));
+        if (!stored) return "";
         const { server, accountID, orgID } = stored.metadata ?? {};
         if (typeof server === "string") {
           const url = new URL(server);
           if (!PUBLIC_CONSOLE_SERVERS.has(`${url.origin}${url.pathname.replace(/\/+$/, "")}`))
             return undefined;
         }
-        if (stored.type === "key") return { token: stored.key.trim() };
+        const token = (stored.type === "key" ? stored.key : stored.access).trim();
+        if (!token) return "";
+        if (stored.type === "key") return { token };
         return {
-          token: stored.access.trim(),
+          token,
           // Each device signs in with its own token, so only the account matches across environments.
           account:
             typeof accountID === "string"
@@ -108,7 +110,7 @@ const readConsoleCredential = (databasePath: string, integrationId: "opencode" |
       }
     },
     catch: (cause) => new OpenCodeCredentialReadError({ databasePath, cause }),
-  }).pipe(Effect.orElseSucceed(() => undefined));
+  }).pipe(Effect.orElseSucceed(() => ""));
 
 /** External OpenCode servers own their credentials; never read the host's account for them. */
 export const readOpenCodeGoUsageLimits = Effect.fn("readOpenCodeGoUsageLimits")(function* (input: {
@@ -150,18 +152,31 @@ export const readOpenCodeGoUsageLimits = Effect.fn("readOpenCodeGoUsageLimits")(
     // overrides local credentials, including the Console connection.
     const databaseFile = env.OPENCODE_DB ?? "opencode.db";
     const databasePath = path.resolve(dataHome, "opencode", databaseFile);
-    const storedCredentials =
-      env.OPENCODE_AUTH_CONTENT || databaseFile === ":memory:"
-        ? []
-        : [
-            yield* readConsoleCredential(databasePath, "opencode"),
-            // OpenCode 2 imports auth.json once, so a replaced Go key only exists here.
-            yield* readConsoleCredential(databasePath, "opencode-go"),
-          ];
+    const readsDatabase = !env.OPENCODE_AUTH_CONTENT && databaseFile !== ":memory:";
+    const consoleCredential = readsDatabase
+      ? yield* readConsoleCredential(databasePath, "opencode")
+      : "";
+    // OpenCode 2 imports auth.json once, so a replaced Go key only exists here.
+    const storedGoCredential = readsDatabase
+      ? yield* readConsoleCredential(databasePath, "opencode-go")
+      : "";
+    // OpenCode 2 connects Go through Console when the environment key has Go, which
+    // puts that key ahead of a stored Go key. Any Console row, even an inactive or
+    // rejected one, stops OpenCode from using the environment key there.
+    const environmentKey =
+      typeof storedGoCredential === "object" && consoleCredential === undefined
+        ? env.OPENCODE_API_KEY?.trim()
+        : undefined;
     const credentials: Array<{ readonly token: string; readonly account?: string | undefined }> =
       [];
-    for (const candidate of [...storedCredentials, goKey ? { token: goKey } : undefined]) {
-      if (candidate?.token && !credentials.some((known) => known.token === candidate.token)) {
+    for (const candidate of [
+      consoleCredential,
+      environmentKey ? { token: environmentKey } : undefined,
+      storedGoCredential,
+      goKey ? { token: goKey } : undefined,
+    ]) {
+      if (typeof candidate !== "object" || !candidate.token) continue;
+      if (!credentials.some((known) => known.token === candidate.token)) {
         credentials.push(candidate);
       }
     }

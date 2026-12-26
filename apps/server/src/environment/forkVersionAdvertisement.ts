@@ -1,4 +1,4 @@
-import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts";
+import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environment";
 import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
 
 declare const __T3CODE_BUILD_UPSTREAM_VERSION__: string | undefined;
